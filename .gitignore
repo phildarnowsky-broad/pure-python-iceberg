@@ -1,0 +1,6 @@
+catalog.db
+iceberg_warehouse/*
+output_partitioned_parquet/*
+*.parquet
+.venv/*
+**/__pycache__/*

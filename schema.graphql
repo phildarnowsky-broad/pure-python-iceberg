@@ -1,0 +1,69 @@
+schema {
+  query: Query
+}
+
+type Consequence {
+  consequence: String
+  genes: [String]
+}
+
+type AllFrequencyData {
+  an: Int!
+  ac: Int!
+  af: Float!
+  homozygote_ref_count: Int!
+  homozygote_alt_count: Int!
+  heterozygote_count: Int!
+  homozygote_ref_freq: Float!
+  homozygote_alt_freq: Float!
+  heterozygote_freq: Float!
+}
+
+type PopulationFrequencyData {
+  id: String!
+  an: Int!
+  ac: Int!
+  af: Float!
+  homozygote_ref_count: Int!
+  homozygote_alt_count: Int!
+  heterozygote_count: Int!
+  homozygote_ref_freq: Float!
+  homozygote_alt_freq: Float!
+  heterozygote_freq: Float!
+}
+
+#       ('freq',
+#        Struct({'all': Struct({'an': Int64, 'ac': Int64, 'af': Float32, 'homozygote_ref_count': Int64, 'homozygote_alt_count': Int64, 'heterozygote_count': Int64, 'homozygote_ref_freq': Float32, 'homozygote_alt_freq': Float32, 'heterozygote_freq': Float32}), 'populations': List(Struct({'an': Int64, 'ac': Int64, 'af': Float32, 'homozygote_ref_count': Int64, 'homozygote_alt_count': Int64, 'heterozygote_count': Int64, 'homozygote_ref_freq': Float32, 'homozygote_alt_freq': Float32, 'heterozygote_freq': Float32}))}))])
+
+type FrequencyData {
+  all: AllFrequencyData
+  populations: [PopulationFrequencyData]
+}
+
+type VariantData {
+  qual: Float
+  filters: [String]
+  variant_id: String!
+  reference_genome: String!
+  pos: String!
+  end: String!
+  length: [String!]
+  type: [String]
+  alts: [String]
+  xpos: String!
+  xend: String!
+  consequences: [Consequence]
+  intergenic: Boolean
+  major_consequence: String
+  genes: [String]
+  freq: FrequencyData
+}
+
+type Region {
+  variants: [VariantData]
+}
+
+type Query {
+  region(chrom: String!, start_pos: String!, end_pos: String!): Region
+}
+

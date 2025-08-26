@@ -1,0 +1,8 @@
+pyarrow
+daft
+pyiceberg[sql-sqlite]
+flask
+flask_cors
+ariadne
+flask_graphql
+polars
