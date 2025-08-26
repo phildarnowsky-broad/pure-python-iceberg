@@ -3,14 +3,14 @@ import glob
 import shutil
 import pyarrow.parquet as pq
 import pyarrow as pa
-import daft  # type: ignore
+import polars as pl  # type: ignore
 from pyiceberg.catalog import load_catalog
 from pyiceberg.schema import Schema
-from pyiceberg.types import NestedField, LongType, StringType, FloatType, BooleanType, ListType, StructType
+from pyiceberg.types import NestedField, LongType, StringType, FloatType, BooleanType, ListType, StructType, IntegerType
 from pyiceberg.partitioning import PartitionSpec, PartitionField, INITIAL_PARTITION_SPEC_ID, PARTITION_FIELD_ID_START
 from pyiceberg.transforms import IdentityTransform
 
-daft.context.set_runner_native()
+POS_BUCKET_SIZE = 500000
 
 
 class IcebergPipeline:
@@ -127,8 +127,8 @@ class IcebergPipeline:
                         NestedField(46, 'homozygote_alt_freq', FloatType()),
                         NestedField(47, 'heterozygote_freq', FloatType())
                     ), element_required=False
-                )
-            )))
+                )))),
+            NestedField(50, "pos_bucket", LongType()),
         ]
         return Schema(*fields)
    
@@ -138,9 +138,11 @@ class IcebergPipeline:
             shutil.rmtree(self.output_dir)
         os.makedirs(self.output_dir, exist_ok=True)
         
-        # Use Daft to read the input Parquet file and write partitioned files by the specified column.
-        df = daft.read_parquet(self.parquet_input)
-        df.write_parquet(self.output_dir, partition_cols=[self.partition_field_name])
+        df = pl.read_parquet(self.parquet_input)
+        df = df.with_columns(
+            (pl.col("pos").floordiv(POS_BUCKET_SIZE)).alias("pos_bucket")
+        )
+        df.write_parquet(self.output_dir, partition_by=["chrom", "pos_bucket"])
         print(f"Partitioned Parquet files written to: {self.output_dir}")
         
         # Load or create the catalog.
@@ -221,6 +223,7 @@ class IcebergPipeline:
                     ("populations", pa.list_(pop_freq_schema))
                 ]),
             ),
+            pa.field("pos_bucket", pa.int64()),
         ])
         
         for file_path in parquet_files:
@@ -242,9 +245,9 @@ class IcebergPipeline:
             table.append(arrow_table)
             print(f"Appended data from file: {file_path} (rows: {arrow_table.num_rows}, size: {os.path.getsize(file_path)} bytes)")
         
-        print("\n--- Iceberg Table Metadata ---")
-        print("Schema:")
-        print(table.schema())
+#       print("\n--- Iceberg Table Metadata ---")
+#       print("Schema:")
+#       print(table.schema())
         self.table = table
         self.catalog = catalog
 
@@ -258,7 +261,7 @@ class IcebergPipeline:
 
 if __name__ == "__main__":
     pipeline = IcebergPipeline(
-        "gs://gnomad-browser-data-pipeline/phil-scratch/output/gnomad_v4_lr/lr_unflat",
+        "gs://gnomad-browser-data-pipeline/phil-scratch/output/gnomad_v4_lr/lr_unflat/*.parquet",
         partition_field_name='chrom',
         table_name="long_reads"
     )

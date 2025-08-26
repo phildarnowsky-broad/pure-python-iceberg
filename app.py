@@ -3,9 +3,11 @@ from ariadne.explorer import ExplorerGraphiQL
 from flask import Flask, jsonify, request
 import polars as pl
 
+ICEBERG_METADATA_FILENAME = "00078-88127627-f48f-4e36-825d-0c575e94cb08.metadata.json"
+
 type_defs = gql(load_schema_from_path("schema.graphql"))
 query = ObjectType("Query")
-db = pl.scan_iceberg("./iceberg_warehouse/default.db/long_reads/metadata/00001-8ebab6b8-b7c9-45ae-8c07-2a35fdf0fb93.metadata.json")
+db = pl.scan_iceberg(f"./iceberg_warehouse/default.db/long_reads/metadata/{ICEBERG_METADATA_FILENAME}")
 
 @convert_kwargs_to_snake_case
 @query.field("region")
