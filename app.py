@@ -3,7 +3,7 @@ from ariadne.explorer import ExplorerGraphiQL
 from flask import Flask, jsonify, request
 import polars as pl
 
-ICEBERG_METADATA_FILENAME = "00078-88127627-f48f-4e36-825d-0c575e94cb08.metadata.json"
+ICEBERG_METADATA_FILENAME = "00078-42f16389-a670-47a4-b2ee-b13ac02a3f0d.metadata.json"
 
 type_defs = gql(load_schema_from_path("schema.graphql"))
 query = ObjectType("Query")

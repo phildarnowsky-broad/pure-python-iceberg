@@ -150,22 +150,21 @@ class IcebergPipeline:
         os.makedirs(self.catalog_config["warehouse"], exist_ok=True)
         schema = self.infer_schema()
 
-        # Determine the field id for the partition field.
-        pfid = None
-        for field in schema.fields:
-            if field.name == self.partition_field_name:
-                pfid = field.field_id
-                break
-        if pfid is None:
-            raise ValueError(f"Partition field '{self.partition_field_name}' not found in inferred schema.")
-        
-        partition_field = PartitionField(
-            name=self.partition_field_name,
-            source_id=pfid,
-            field_id=PARTITION_FIELD_ID_START,
-            transform=IdentityTransform()
+        partition_fields = (
+            PartitionField(
+                name="chrom",
+                source_id=5,
+                field_id=PARTITION_FIELD_ID_START,
+                transform=IdentityTransform()
+            ),
+            PartitionField(
+                name="pos_bucket",
+                source_id=50,
+                field_id=PARTITION_FIELD_ID_START + 1,
+                transform=IdentityTransform()
+            )
         )
-        spec = PartitionSpec(spec_id=INITIAL_PARTITION_SPEC_ID, fields=(partition_field,))
+        spec = PartitionSpec(spec_id=INITIAL_PARTITION_SPEC_ID, fields=partition_fields)
         
         # Create the namespace (if it doesn't exist already)
         try:
