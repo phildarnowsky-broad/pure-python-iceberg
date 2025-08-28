@@ -40,48 +40,7 @@ class IcebergPipeline:
         catalog_type = config.pop("catalog_type", "sqlite")
         return load_catalog(catalog_type, **config)
 
-#   def infer_field_type_from_type(self, field_type):
-#       if pa.types.is_integer(field_type):
-#           return LongType
-#       elif pa.types.is_floating(field_type):
-#           return FloatType
-#       elif pa.types.is_string(field_type):
-#           return StringType
-#       elif pa.types.is_boolean(field_type):
-#           return BooleanType
-#       elif pa.types.is_list(field_type):
-#           breakpoint()
-#           return ListType(element_type=self.infer_field_type(field_type.value_type))
-#       else:
-#           print(f"uninferrable type: {field_type}")
-#           return StringType
-
-    def infer_field_type(self, field):
-        if pa.types.is_integer(field.type):
-            return LongType
-        elif pa.types.is_floating(field.type):
-            return FloatType
-        elif pa.types.is_string(field.type):
-            return StringType
-        elif pa.types.is_boolean(field.type):
-            return BooleanType
-#       elif pa.types.is_list(field.type):
-#           return ListType(element_type=self.infer_field_type(field.type.value_type))
-        else:
-            print(f"uninferrable field: {field}")
-            return StringType
-
     def infer_schema(self):
-        sample_files = glob.glob(os.path.join(self.output_dir, "**", "*.parquet"), recursive=True)
-        if not sample_files:
-            raise ValueError("No parquet files found.")
-        sample_schema = pq.read_schema(sample_files[0])
-        fields = []
-        fid = 1
-#       for field in sample_schema:
-#           t = self.infer_field_type(field)
-#           fields.append(NestedField(fid, field.name, t(), required=not field.nullable))
-#           fid += 1
         fields = [
             NestedField(1, 'qual', FloatType()),
             NestedField(2, 'filters', ListType(element_id=18, element_type=StringType(), element_required=False)),
@@ -244,9 +203,6 @@ class IcebergPipeline:
             table.append(arrow_table)
             print(f"Appended data from file: {file_path} (rows: {arrow_table.num_rows}, size: {os.path.getsize(file_path)} bytes)")
         
-#       print("\n--- Iceberg Table Metadata ---")
-#       print("Schema:")
-#       print(table.schema())
         self.table = table
         self.catalog = catalog
 
