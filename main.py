@@ -10,7 +10,7 @@ from pyiceberg.types import NestedField, LongType, StringType, FloatType, Boolea
 from pyiceberg.partitioning import PartitionSpec, PartitionField, INITIAL_PARTITION_SPEC_ID, PARTITION_FIELD_ID_START
 from pyiceberg.transforms import IdentityTransform
 
-POS_BUCKET_SIZE = 500000
+POS_BUCKET_SIZE = 100000
 
 
 class IcebergPipeline:
