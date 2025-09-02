@@ -2,21 +2,28 @@ from ariadne import ObjectType, graphql_sync, make_executable_schema, load_schem
 from ariadne.explorer import ExplorerGraphiQL
 from flask import Flask, jsonify, request
 import polars as pl
+import datetime
 
-ICEBERG_METADATA_FILENAME = "00078-42f16389-a670-47a4-b2ee-b13ac02a3f0d.metadata.json"
+#ICEBERG_METADATA_FILENAME = "00078-42f16389-a670-47a4-b2ee-b13ac02a3f0d.metadata.json"
 
 type_defs = gql(load_schema_from_path("schema.graphql"))
 query = ObjectType("Query")
-db = pl.scan_iceberg(f"./iceberg_warehouse/default.db/long_reads/metadata/{ICEBERG_METADATA_FILENAME}")
+print("Scanning metadata...")
+db = pl.scan_iceberg(f"gs://gnomad-browser-data-pipeline/phil-scratch/output/iceberg_warehouse/default.db/long_reads/metadata/00078-654352f6-814c-49cc-8c40-41d6c9365f7a.metadata.json")
+print("Metadata scanned")
 
 @convert_kwargs_to_snake_case
 @query.field("region")
 def region_resolver(obj, info, chrom, start_pos, end_pos):
+    print(datetime.datetime.now())
+    print("Resolving region")
     db_variants = db.filter(pl.col("pos").is_between(int(start_pos), int(end_pos)))
     print(db_variants.count().collect())
+    variants = db_variants.collect().to_dicts()
+    print(datetime.datetime.now())
     return {
         "success": True,
-        "variants": db_variants.collect().to_dicts()
+        "variants": variants
     }
 
 schema = make_executable_schema(type_defs, query, snake_case_fallback_resolvers)

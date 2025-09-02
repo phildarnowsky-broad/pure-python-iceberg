@@ -1,6 +1,6 @@
 import os
 import glob
-import shutil
+import gcsfs
 import pyarrow.parquet as pq
 import pyarrow as pa
 import polars as pl  # type: ignore
@@ -15,7 +15,9 @@ POS_BUCKET_SIZE = 500000
 
 class IcebergPipeline:
     def __init__(self, parquet_input="large_dataset.parquet",
-                 output_dir="./output_partitioned_parquet",
+                 #gs://gnomad-browser-data-pipeline/phil-scratch/output/gnomad_v4_lr/lr_unflat/*.parquet                 
+                 #                 output_dir="./output_partitioned_parquet",
+                 output_dir="gs://gnomad-browser-data-pipeline/phil-scratch/output/lr_partitioned_parquet",
                  catalog_config=None,
                  namespace="default", 
                  table_name="my_iceberg_table",
@@ -26,20 +28,25 @@ class IcebergPipeline:
         self.namespace = namespace
         self.table_name = table_name
         self.partition_field_name = partition_field_name
-        if catalog_config is None:
-            self.catalog_config = {
-                "catalog_type": "sqlite",
-                "uri": "sqlite:///catalog.db",
-                "warehouse": "iceberg_warehouse"
-            }
-        else:
-            self.catalog_config = catalog_config
+#       if catalog_config is None:
+#           self.catalog_config = {
+#               "type": "sql",
+#               "uri": "gs://gnomad-browser-data-pipeline/phil-scratch/output/catalog.db",
+#               "warehouse": "gs://gnomad-browser-data-pipeline/phil-scratch/output/iceberg_warehouse"
+#           }
+#       else:
+#           self.catalog_config = catalog_config
 
     def get_catalog(self):
-        config = self.catalog_config.copy()
-        catalog_type = config.pop("catalog_type", "sqlite")
-        return load_catalog(catalog_type, **config)
-
+        #       config = self.catalog_config.copy()
+        #       catalog_type = "sqlite"
+        #       return load_catalog(catalog_type, **config)
+        return load_catalog(
+            'catalog',
+            type='in-memory',
+            warehouse='gs://gnomad-browser-data-pipeline/phil-scratch/output/iceberg_warehouse'
+        )                      
+                               
     def infer_schema(self):
         fields = [
             NestedField(1, 'qual', FloatType()),
@@ -93,20 +100,20 @@ class IcebergPipeline:
    
     def run_pipeline(self):
         # Clear the output directory to avoid duplicate processing
-        if os.path.exists(self.output_dir):
-            shutil.rmtree(self.output_dir)
-        os.makedirs(self.output_dir, exist_ok=True)
+#       if os.path.exists(self.output_dir):
+#           shutil.rmtree(self.output_dir)
+#       os.makedirs(self.output_dir, exist_ok=True)
         
         df = pl.read_parquet(self.parquet_input)
         df = df.with_columns(
             (pl.col("pos").floordiv(POS_BUCKET_SIZE)).alias("pos_bucket")
         )
-        df.write_parquet(self.output_dir, partition_by=["chrom", "pos_bucket"])
+        df.write_parquet(self.output_dir, partition_by=["chrom", "pos_bucket"], compression="lz4")
         print(f"Partitioned Parquet files written to: {self.output_dir}")
         
         # Load or create the catalog.
         catalog = self.get_catalog()
-        os.makedirs(self.catalog_config["warehouse"], exist_ok=True)
+        #os.makedirs(self.catalog_config["warehouse"], exist_ok=True)
         schema = self.infer_schema()
 
         partition_fields = (
@@ -131,12 +138,13 @@ class IcebergPipeline:
             print(f"Namespace '{self.namespace}' created.")
         except Exception as e:
             print(f"Namespace '{self.namespace}' may already exist: {e}")
-        
         table_identifier = f"{self.namespace}.{self.table_name}"
         table = catalog.create_table(table_identifier, schema=schema, partition_spec=spec)
         print(f"Iceberg table {table_identifier} created with partition spec on '{self.partition_field_name}'.")
         
-        parquet_files = glob.glob(os.path.join(self.output_dir, "**", "*.parquet"), recursive=True)
+        #parquet_files = glob.glob(os.path.join(self.output_dir, "**", "*.parquet"), recursive=True)
+        fs = gcsfs.GCSFileSystem()
+        parquet_files = list(map(lambda p: "gs://" + p, fs.glob(f"{self.output_dir}/**/*.parquet")))
         print(f"Found {len(parquet_files)} Parquet files to register.")
 
         freq_fields = [
@@ -201,7 +209,7 @@ class IcebergPipeline:
                 print(f"Error reading or casting file {file_path}: {e}")
                 continue
             table.append(arrow_table)
-            print(f"Appended data from file: {file_path} (rows: {arrow_table.num_rows}, size: {os.path.getsize(file_path)} bytes)")
+            print(f"Appended data from file: {file_path} (rows: {arrow_table.num_rows}")
         
         self.table = table
         self.catalog = catalog
