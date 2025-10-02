@@ -17,7 +17,7 @@ class IcebergPipeline:
     def __init__(self, parquet_input="large_dataset.parquet",
                  #gs://gnomad-browser-data-pipeline/phil-scratch/output/gnomad_v4_lr/lr_unflat/*.parquet                 
                  #                 output_dir="./output_partitioned_parquet",
-                 output_dir="gs://gnomad-browser-data-pipeline/phil-scratch/output/lr_partitioned_parquet",
+                 output_dir="gs://gnomad-iceberg-prototype-api/partitioned_parquet",
                  catalog_config=None,
                  namespace="default", 
                  table_name="my_iceberg_table",
@@ -44,7 +44,7 @@ class IcebergPipeline:
         return load_catalog(
             'catalog',
             type='in-memory',
-            warehouse='gs://gnomad-browser-data-pipeline/phil-scratch/output/iceberg_warehouse'
+            warehouse='gs://gnomad-iceberg-prototype-api/iceberg_warehouse'
         )                      
                                
     def infer_schema(self):
@@ -224,7 +224,7 @@ class IcebergPipeline:
 
 if __name__ == "__main__":
     pipeline = IcebergPipeline(
-        "gs://gnomad-browser-data-pipeline/phil-scratch/output/gnomad_v4_lr/lr_unflat/*.parquet",
+        "gs://gnomad-iceberg-prototype-api/raw_parquet/*.parquet",
         partition_field_name='chrom',
         table_name="long_reads"
     )
